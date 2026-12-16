@@ -1,6 +1,9 @@
 import { db } from './firebase-config.js';
 import { collection, getDocs, getDocsFromServer, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
 
+// Capa de datos para Google Tag Manager (eventos de conversión)
+window.dataLayer = window.dataLayer || [];
+
 document.addEventListener('DOMContentLoaded', () => {
     // Referencias DOM
     const catalogContainer = document.getElementById('catalog-container');
@@ -364,7 +367,21 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             cart.push({ ...product, id: pIdStr, quantity });
         }
-        
+
+        // Evento GA4 add_to_cart para Google Tag Manager
+        window.dataLayer.push({
+            event: 'add_to_cart',
+            ecommerce: {
+                currency: 'CLP',
+                value: (product.precio || 0) * quantity,
+                items: [{
+                    item_name: product.nombre,
+                    price: product.precio || 0,
+                    quantity: quantity
+                }]
+            }
+        });
+
         saveCart();
         updateCartUI();
     };
@@ -590,9 +607,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const phone = '56978521748';
             const wspUrl = `https://wa.me/${phone}?text=${text}`;
 
+            // 1.1) Registrar la conversión (lead) en el dataLayer antes de abrir WhatsApp
+            const leadTotal = cart.reduce((acc, item) => acc + ((item.precio || 0) * item.quantity), 0);
+            const leadZone = getDeliveryZone();
+            window.dataLayer.push({
+                event: 'generate_lead',
+                currency: 'CLP',
+                value: leadTotal,
+                delivery_zone: leadZone ? leadZone.comuna : ''
+            });
+
             // 2) Abrir WhatsApp INMEDIATAMENTE, antes de esperar a Firestore.
             //    Fallback a navegación directa si el navegador bloquea la ventana emergente.
-            const wspWindow = window.open(wspUrl, '_blank');
+            const wspWindow = window.open(wspUrl, '_blank', 'noopener,noreferrer');
             if (!wspWindow || wspWindow.closed || typeof wspWindow.closed === 'undefined') {
                 window.location.href = wspUrl;
             }
