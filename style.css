@@ -1854,6 +1854,75 @@ a:hover {
 }
 
 /* ==========================================================================
+   MÉTODO DE PAGO: recuadro de datos de transferencia bancaria
+   ========================================================================== */
+.bank-transfer-box {
+    background-color: var(--linen-surface);
+    border: 1px dashed var(--primary-color);
+    border-radius: var(--border-radius-md);
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.bank-transfer-box[hidden] {
+    display: none;
+}
+
+.bank-box-title {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    color: var(--wine-accent);
+    margin: 0 0 0.6rem;
+}
+
+.bank-data-list {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+}
+
+.bank-data-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid rgba(153, 54, 14, 0.12);
+    font-size: 0.9rem;
+}
+
+.bank-data-list li:last-child {
+    border-bottom: none;
+}
+
+.bank-data-list span {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.bank-data-list strong {
+    color: var(--text-charcoal);
+    text-align: right;
+    word-break: break-word;
+}
+
+.bank-box-note {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--text-light);
+    margin: 0 0 0.85rem;
+}
+
+.btn-copy-bank {
+    width: 100%;
+    min-height: 44px;
+}
+
+.ticket-bank-box {
+    margin-top: 1rem;
+    text-align: left;
+}
+
+/* ==========================================================================
    POLÍTICAS DE DESPACHO Y HORARIOS
    ========================================================================== */
 .shipping-grid {

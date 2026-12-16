@@ -27,7 +27,7 @@
     
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="style.css?v=23">
+    <link rel="stylesheet" href="style.css?v=24">
     
     <!-- Meta tags sociales -->
     <link rel="canonical" href="https://mitierracolorada.cl/">
@@ -554,6 +554,30 @@
                     <label for="cart-date" class="form-label">Fecha de despacho solicitada</label>
                     <input type="date" id="cart-date" class="form-control" required>
                 </div>
+
+                <div class="form-group">
+                    <label for="payment-method" class="form-label">Método de pago</label>
+                    <select id="payment-method" class="form-control" required>
+                        <option value="" disabled selected>Selecciona tu método de pago</option>
+                        <option value="transferencia">Transferencia Bancaria (Pagar ahora)</option>
+                        <option value="contra_entrega">Pago contra entrega (Efectivo / Tarjeta / Transferencia al recibir)</option>
+                    </select>
+                </div>
+
+                <!-- Datos bancarios: se muestran solo si elige Transferencia Bancaria -->
+                <div id="bank-transfer-box" class="bank-transfer-box" hidden>
+                    <h5 class="bank-box-title">Datos para la transferencia</h5>
+                    <ul class="bank-data-list">
+                        <li><span>Titular</span><strong>Karina Valdes</strong></li>
+                        <li><span>RUT</span><strong>15.500.717-6</strong></li>
+                        <li><span>Banco</span><strong>Banco de Chile</strong></li>
+                        <li><span>Tipo de Cuenta</span><strong>Cuenta Vista</strong></li>
+                        <li><span>N° de Cuenta</span><strong>19-419-22417-73</strong></li>
+                        <li><span>Correo</span><strong>karina.valdes.alfaro@gmail.com</strong></li>
+                    </ul>
+                    <p class="bank-box-note">Una vez enviado tu pedido por WhatsApp, adjunta el comprobante de transferencia en el chat para confirmar tu despacho.</p>
+                    <button type="button" id="copy-bank-data-btn" class="btn btn-secondary btn-copy-bank">Copiar datos para transferir</button>
+                </div>
                 
                 <div class="cart-actions">
                     <button type="submit" id="btn-checkout-wsp" class="btn btn-primary" style="background-color: #25D366; border-color: #25D366; width: 100%; margin-bottom: 0.5rem; font-size: 1rem;">
@@ -594,6 +618,21 @@
                 <div class="ticket-delivery-note">
                     <span id="ticket-delivery-text">🏡 Despacho gratis en Parral urbano. Entregas en Talca y otras comunas se coordinan por WhatsApp.</span>
                 </div>
+
+                <!-- Datos bancarios en el ticket (solo si el pago es por transferencia) -->
+                <div id="ticket-bank-box" class="bank-transfer-box ticket-bank-box" hidden>
+                    <h5 class="bank-box-title">Pago por transferencia</h5>
+                    <ul class="bank-data-list">
+                        <li><span>Titular</span><strong>Karina Valdes</strong></li>
+                        <li><span>RUT</span><strong>15.500.717-6</strong></li>
+                        <li><span>Banco</span><strong>Banco de Chile</strong></li>
+                        <li><span>Tipo de Cuenta</span><strong>Cuenta Vista</strong></li>
+                        <li><span>N° de Cuenta</span><strong>19-419-22417-73</strong></li>
+                        <li><span>Correo</span><strong>karina.valdes.alfaro@gmail.com</strong></li>
+                    </ul>
+                    <p class="bank-box-note">Adjunta tu comprobante en el chat de WhatsApp para confirmar tu despacho.</p>
+                    <button type="button" id="ticket-copy-bank-btn" class="btn btn-secondary btn-copy-bank">Copiar datos para transferir</button>
+                </div>
             </div>
 
             <div class="ticket-actions">
@@ -608,6 +647,6 @@
     </div>
 
     <!-- Script principal -->
-    <script type="module" src="script_v6.js?v=28"></script>
+    <script type="module" src="script_v6.js?v=29"></script>
 </body>
 </html>

@@ -27,6 +27,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputCommune = document.getElementById('cart-commune');
     const deliveryNotice = document.getElementById('delivery-notice');
 
+    // Método de pago y datos de transferencia
+    const inputPayment = document.getElementById('payment-method');
+    const bankTransferBox = document.getElementById('bank-transfer-box');
+    const copyBankDataBtn = document.getElementById('copy-bank-data-btn');
+    const ticketBankBox = document.getElementById('ticket-bank-box');
+    const ticketCopyBankBtn = document.getElementById('ticket-copy-bank-btn');
+
     // Navegación móvil (menú hamburguesa)
     const menuToggle = document.getElementById('menu-toggle');
     const navLinks = document.getElementById('nav-links');
@@ -178,6 +185,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Inicialización Instantánea (Stale-While-Revalidate)
     const init = async () => {
+        // Estado inicial del recuadro de datos bancarios
+        updatePaymentUI();
+
         // Limpiar versiones viejas de caché
         try {
             localStorage.removeItem('mtc_web_products_cache');
@@ -462,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Funciones del Ticket de Pedido Confirmado (Stitch)
-    const showOrderTicket = ({ orderNum, total, items, wspUrl, dateFormatted, notice }) => {
+    const showOrderTicket = ({ orderNum, total, items, wspUrl, dateFormatted, notice, bankTransfer }) => {
         if (!ticketModal || !ticketOverlay) return;
         
         if (ticketOrderId) ticketOrderId.textContent = `#MTC-${orderNum}`;
@@ -470,6 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ticketTotalVal) ticketTotalVal.textContent = formatPrice(total);
         if (ticketWspLink) ticketWspLink.href = wspUrl;
         if (ticketDeliveryText && notice) ticketDeliveryText.textContent = notice;
+        if (ticketBankBox) ticketBankBox.hidden = !bankTransfer;
         
         if (ticketItemsList) {
             ticketItemsList.innerHTML = items.map(item => `
@@ -500,6 +511,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
     if (cartOverlay) cartOverlay.addEventListener('click', closeCart);
 
+    // Método de pago: mostrar datos bancarios y botones de copiado
+    if (inputPayment) inputPayment.addEventListener('change', () => updatePaymentUI());
+    if (copyBankDataBtn) copyBankDataBtn.addEventListener('click', () => copyBankData(copyBankDataBtn));
+    if (ticketCopyBankBtn) ticketCopyBankBtn.addEventListener('click', () => copyBankData(ticketCopyBankBtn));
+
     // Menú hamburguesa móvil
     const closeMobileMenu = () => {
         if (!navLinks || !menuToggle) return;
@@ -519,6 +535,54 @@ document.addEventListener('DOMContentLoaded', () => {
         navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMobileMenu));
     }
 
+    // --- Método de pago y datos de transferencia bancaria ---
+    const BANK_DETAILS = [
+        { label: 'Titular', value: 'Karina Valdes' },
+        { label: 'RUT', value: '15.500.717-6' },
+        { label: 'Banco', value: 'Banco de Chile' },
+        { label: 'Tipo de Cuenta', value: 'Cuenta Vista' },
+        { label: 'N° de Cuenta', value: '19-419-22417-73' },
+        { label: 'Correo', value: 'karina.valdes.alfaro@gmail.com' }
+    ];
+
+    const PAYMENT_LABELS = {
+        transferencia: 'Transferencia Bancaria (Pagar ahora)',
+        contra_entrega: 'Pago contra entrega (Efectivo / Tarjeta / Transferencia al recibir)'
+    };
+
+    const getPaymentMethod = () => (inputPayment ? inputPayment.value.trim() : '');
+    const isBankTransfer = () => getPaymentMethod() === 'transferencia';
+    const getPaymentLabel = () => PAYMENT_LABELS[getPaymentMethod()] || '';
+
+    // Muestra u oculta el recuadro de datos bancarios según el método elegido
+    const updatePaymentUI = () => {
+        if (bankTransferBox) bankTransferBox.hidden = !isBankTransfer();
+    };
+
+    const buildBankDataText = () => BANK_DETAILS.map(d => `${d.label}: ${d.value}`).join('\n');
+
+    const copyBankData = async (btn) => {
+        const text = buildBankDataText();
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (err) {
+            // Respaldo para navegadores sin Clipboard API o contextos no seguros
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) { /* sin acción */ }
+            document.body.removeChild(ta);
+        }
+        if (btn) {
+            if (!btn.getAttribute('data-label')) btn.setAttribute('data-label', btn.textContent);
+            btn.textContent = '¡Datos copiados!';
+            setTimeout(() => { btn.textContent = btn.getAttribute('data-label'); }, 3000);
+        }
+    };
+
     // Checkout functions
     const validateForm = () => {
         if (cart.length === 0) {
@@ -535,6 +599,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (inputPhone.value.trim().length < 8) {
             alert('Por favor, ingresa un número de teléfono válido.');
+            return false;
+        }
+        if (!getPaymentMethod()) {
+            alert('Por favor, selecciona tu método de pago.');
             return false;
         }
         return true;
@@ -565,6 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 subtotal: (item.precio || 0) * item.quantity
             })),
             total: cart.reduce((acc, item) => acc + ((item.precio || 0) * item.quantity), 0),
+            metodo_pago: getPaymentMethod(),
             aviso_despacho: zone ? zone.notice : '',
             estado: "Pendiente",
             origen: "Web",
@@ -591,9 +660,11 @@ document.addEventListener('DOMContentLoaded', () => {
         text += `*Teléfono:* ${inputPhone.value.trim()}\n`;
         text += `*Comuna / Zona:* ${zone ? zone.label : ''}\n`;
         text += `*Dirección / Punto de encuentro:* ${inputAddress.value.trim()}\n`;
-        text += `*Fecha solicitada:* ${dateFormatted}\n\n`;
+        text += `*Fecha solicitada:* ${dateFormatted}\n`;
+        text += `*Método de pago:* ${getPaymentLabel()}\n\n`;
         if (zone) text += `_${zone.notice}_`;
-        
+        if (isBankTransfer()) text += `\n\nAdjunto comprobante de transferencia a nombre de Karina Valdes.`;
+
         return text;
     };
 
@@ -630,6 +701,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const orderData = buildOrderData();
             const totalSnapshot = orderData.total;
             const dateFormatted = formatDisplayDate(inputDate.value);
+            const bankTransfer = isBankTransfer();
             const orderNum = Math.floor(1000 + Math.random() * 9000);
 
             // 4) Guardar en Firestore en SEGUNDO PLANO. Nunca bloquea ni alerta:
@@ -645,6 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (cartForm) cartForm.reset();
             if (inputPhone) inputPhone.value = '+56 ';
+            updatePaymentUI();
             setupMinDispatchDate();
             updateDeliveryFeedback();
             closeCart();
@@ -656,7 +729,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 items: itemsSnapshot,
                 wspUrl,
                 dateFormatted,
-                notice: zone ? zone.notice : ''
+                notice: zone ? zone.notice : '',
+                bankTransfer
             });
         });
     }
