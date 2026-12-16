@@ -398,7 +398,7 @@ a:hover {
 
 .pillars-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 1.5rem;
 }
 
@@ -583,6 +583,12 @@ a:hover {
     font-weight: 600;
 }
 
+@media (max-width: 1100px) {
+    .pillars-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 @media (max-width: 768px) {
     .pillars-grid {
         grid-template-columns: 1fr;
@@ -708,7 +714,7 @@ a:hover {
 
 .preparaciones-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 2rem;
 }
 
@@ -1446,6 +1452,12 @@ a:hover {
 }
 
 /* Responsividad */
+@media (max-width: 1100px) {
+    .preparaciones-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 @media (max-width: 900px) {
     .preparaciones-grid {
         grid-template-columns: 1fr;
@@ -1453,8 +1465,93 @@ a:hover {
     }
 }
 
+/* ==========================================================================
+   MENÚ HAMBURGUESA MÓVIL (base; se muestra en pantallas pequeñas)
+   ========================================================================== */
+.menu-toggle {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-radius: var(--border-radius-sm);
+    transition: var(--transition);
+}
+
+.menu-toggle span {
+    display: block;
+    width: 24px;
+    height: 2.5px;
+    background-color: var(--primary-dark);
+    border-radius: 2px;
+    transition: var(--transition);
+}
+
+.menu-toggle.active span:nth-child(1) {
+    transform: translateY(7.5px) rotate(45deg);
+}
+
+.menu-toggle.active span:nth-child(2) {
+    opacity: 0;
+}
+
+.menu-toggle.active span:nth-child(3) {
+    transform: translateY(-7.5px) rotate(-45deg);
+}
+
 @media (max-width: 768px) {
+    .nav-container {
+        position: relative;
+        gap: 0.35rem;
+    }
+
+    .logo {
+        margin-right: auto;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
     .nav-links {
+        position: absolute;
+        top: calc(100% + 0.8rem);
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        gap: 0;
+        background-color: rgba(248, 244, 238, 0.98);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+    }
+
+    .nav-links.active {
+        max-height: 360px;
+    }
+
+    .nav-links a {
+        padding: 0.95rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 1rem;
+    }
+
+    .nav-links a:last-child {
+        border-bottom: none;
+    }
+
+    .nav-links a::after {
         display: none;
     }
     
@@ -1703,5 +1800,112 @@ a:hover {
     background-color: #1ebe5d;
     color: #ffffff;
     transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   TAP TARGETS (mínimo 44px para uso con una mano)
+   ========================================================================== */
+.cart-btn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+}
+
+.btn-add {
+    min-height: 44px;
+}
+
+.qty-input {
+    min-height: 44px;
+}
+
+.cart-item-remove {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ==========================================================================
+   FORMULARIO DE ENTREGA: label y aviso dinámico de despacho
+   ========================================================================== */
+.form-label {
+    display: block;
+    font-size: 0.85rem;
+    color: #555;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+}
+
+.delivery-notice {
+    background-color: var(--linen-surface);
+    border-left: 4px solid var(--primary-color);
+    border-radius: var(--border-radius-sm);
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--text-light);
+}
+
+.delivery-notice[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   POLÍTICAS DE DESPACHO Y HORARIOS
+   ========================================================================== */
+.shipping-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+}
+
+.shipping-card {
+    background-color: var(--bg-white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    padding: 1.75rem 1.5rem;
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+    transition: var(--transition);
+}
+
+.shipping-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-color);
+}
+
+.shipping-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    font-size: 1.6rem;
+    border-radius: 50%;
+    background-color: var(--accent-light);
+    margin-bottom: 0.9rem;
+}
+
+.shipping-card h4 {
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    color: var(--wine-accent);
+    margin-bottom: 0.5rem;
+}
+
+.shipping-card p {
+    font-size: 0.9rem;
+    color: var(--text-light);
+    line-height: 1.5;
+    margin: 0;
+}
+
+.shipping-cta {
+    text-align: center;
 }
 

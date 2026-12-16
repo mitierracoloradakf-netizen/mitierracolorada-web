@@ -12,8 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const cartTotalPrice = document.getElementById('cart-total-price');
     const cartCount = document.getElementById('cart-count');
     
-    // Botones de checkout
-    const btnCheckoutWsp = document.getElementById('btn-checkout-wsp');
+    // Formulario de checkout
+    const cartForm = document.getElementById('cart-form');
     
     // Formulario
     const inputName = document.getElementById('cart-name');
@@ -21,6 +21,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputAddress = document.getElementById('cart-address');
     const inputPhone = document.getElementById('cart-phone');
     const inputDate = document.getElementById('cart-date');
+    const inputCommune = document.getElementById('cart-commune');
+    const deliveryNotice = document.getElementById('delivery-notice');
+
+    // Navegación móvil (menú hamburguesa)
+    const menuToggle = document.getElementById('menu-toggle');
+    const navLinks = document.getElementById('nav-links');
 
     // Referencias Ticket de Pedido Confirmado (Stitch)
     const ticketOverlay = document.getElementById('ticket-overlay');
@@ -32,6 +38,77 @@ document.addEventListener('DOMContentLoaded', () => {
     const ticketItemsList = document.getElementById('ticket-items-list');
     const ticketTotalVal = document.getElementById('ticket-total-val');
     const ticketWspLink = document.getElementById('ticket-wsp-link');
+    const ticketDeliveryText = document.getElementById('ticket-delivery-text');
+
+    // Reglas reales de despacho por comuna / zona
+    // 'label' se usa solo para mostrar en pantalla; 'comuna' es el valor corto que se guarda en la app de pedidos.
+    const DELIVERY_ZONES = {
+        parral: {
+            label: 'Parral (Radio urbano)',
+            comuna: 'Parral',
+            addressPlaceholder: 'Ej: Calle Los Olivos 123, Parral',
+            notice: '🏡 Despacho GRATIS en radio urbano de Parral, de lunes a viernes desde las 15:00 hrs. Pedidos recibidos hasta las 18:00 hrs del día anterior al despacho.'
+        },
+        talca: {
+            label: 'Talca (Entrega programada / a convenir)',
+            comuna: 'Talca',
+            addressPlaceholder: 'Ej: Feria Agroecológica Plaza Los Tulipanes, Talca',
+            notice: '🤝 Entrega a convenir en Talca: Feria Agroecológica (Plaza Los Tulipanes, frente a Líder), Mall Go Florida u otro punto/día/hora a coordinar por WhatsApp.'
+        },
+        otra: {
+            label: 'Otra ciudad (Envío por pagar)',
+            comuna: 'Otra ciudad',
+            addressPlaceholder: 'Ej: Calle Arturo Prat 456, Santiago',
+            notice: '📦 Envío por pagar vía courier (solo conservas y mermeladas en frasco) a coordinar por WhatsApp.'
+        }
+    };
+
+    const getDeliveryZone = () => (inputCommune && DELIVERY_ZONES[inputCommune.value]) || null;
+
+    // Hora local de Chile (America/Santiago) para respetar el corte de las 18:00 hrs
+    const getChileNow = () => {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'America/Santiago',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const get = (t) => parts.find(p => p.type === t).value;
+        return { y: +get('year'), m: +get('month'), d: +get('day'), h: +get('hour') };
+    };
+
+    const formatIsoDate = (date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    // Fecha mínima de despacho: respeta el corte de las 18:00 hrs del día anterior.
+    // Después de las 18:00 (hora Chile) el mínimo salta a pasado mañana.
+    const setupMinDispatchDate = () => {
+        if (!inputDate) return;
+        const now = getChileNow();
+        const base = new Date(now.y, now.m - 1, now.d);
+        base.setDate(base.getDate() + (now.h >= 18 ? 2 : 1));
+        const minStr = formatIsoDate(base);
+        inputDate.min = minStr;
+        if (!inputDate.value || inputDate.value < minStr) inputDate.value = minStr;
+    };
+
+    // Actualiza placeholder y aviso dinámico según comuna elegida
+    const updateDeliveryFeedback = () => {
+        const zone = getDeliveryZone();
+        if (inputAddress) inputAddress.placeholder = zone ? zone.addressPlaceholder : 'Dirección o punto de encuentro';
+        if (deliveryNotice) {
+            if (zone) {
+                deliveryNotice.textContent = zone.notice;
+                deliveryNotice.hidden = false;
+            } else {
+                deliveryNotice.textContent = '';
+                deliveryNotice.hidden = true;
+            }
+        }
+    };
+
+    if (inputCommune) inputCommune.addEventListener('change', updateDeliveryFeedback);
+    setupMinDispatchDate();
+    updateDeliveryFeedback();
 
     let products = [];
     let cart = JSON.parse(localStorage.getItem('mtc_cart')) || [];
@@ -63,6 +140,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (clean.startsWith('data:image/') && clean.length > 50000) {
             return 'logo.jpeg';
         }
+
+        // Mapeo inteligente para fotos de panes y productos optimizados
+        // Evita descargar fotos gigantescas de cámara (DSC_*.jpg de 4-5MB) o rutas desactualizadas
+        if (clean.includes('DSC_0263')) return 'pan_2.jpg';
+        if (clean.includes('DSC_0284')) return 'pan_3.jpg';
+        if (clean.includes('DSC_0287')) return 'pan_4.jpg';
+        if (clean.includes('pan_real') || clean.includes('Pan_1')) return 'pan_1.jpg';
+        if (clean.endsWith('cebolla.png') || clean.includes('mermelada%20de%20cebolla.png') || clean.includes('mermelada de cebolla.png')) return 'cebolla.jpg';
+        if (clean.endsWith('frambuesa.png') || clean.includes('mermelada%20de%20frambuesa.png') || clean.includes('mermelada de frambuesa.png')) return 'frambuesa.jpg';
+        if (clean.endsWith('Mermelada Mora 2.jpg')) return 'Mermelada Mora 2.jpeg';
+
         if (!clean.startsWith('http://') && !clean.startsWith('https://') && !clean.startsWith('data:')) {
             clean = clean.replace(/^\/+/, '');
         }
@@ -83,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    const CACHE_KEY = 'mtc_web_products_v6';
+    const CACHE_KEY = 'mtc_web_products_v7';
 
     // Inicialización Instantánea (Stale-While-Revalidate)
     const init = async () => {
@@ -92,17 +180,18 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.removeItem('mtc_web_products_cache');
             localStorage.removeItem('mtc_web_products_v4');
             localStorage.removeItem('mtc_web_products_v5');
+            localStorage.removeItem('mtc_web_products_v6');
             localStorage.removeItem('mtc_products');
         } catch(e){}
 
-        // 1. Carga ultra-rápida desde caché v6 o productos.json estático para FCP inmediato (0ms)
+        // 1. Carga ultra-rápida desde caché v7 o productos.json estático para FCP inmediato (0ms)
         try {
             const cached = localStorage.getItem(CACHE_KEY);
             if (cached) {
                 products = sortProducts(JSON.parse(cached));
                 renderCatalog();
             } else {
-                const localRes = await fetch('./productos.json?v=20');
+                const localRes = await fetch('./productos.json?v=21');
                 if (localRes.ok) {
                     const localData = await localRes.json();
                     products = sortProducts(localData.map(p => ({ ...p, imagen: normalizeImage(p.imagen) })));
@@ -165,23 +254,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderCatalog = () => {
         if (!catalogContainer) return;
         
-        const categories = {
-            panaderia: '🥖 Panadería Artesanal',
-            mermeladas: '🍓 Mermeladas Gourmet',
-            conservas: '🧄 Salsas y Conservas',
-            alimentos: '🍲 Alimentos (Almuerzos, Cóctel y Otros)',
-            bebidas: '🍹 Bebidas',
-            aceites: '🫒 Aceites'
-        };
+        // Los Panes de Pascua se producen en la línea de panadería, pero se agrupan
+        // aparte para destacarlos como categoría propia dentro del catálogo.
+        const isPanDePascua = (p) => /pascua/i.test(p.nombre || '');
+
+        const categories = [
+            { title: '🎄 Panes de Pascua', match: (p) => isPanDePascua(p) },
+            { title: '🥖 Panadería Artesanal', match: (p) => p.categoria === 'panaderia' && !isPanDePascua(p) },
+            { title: '🍓 Mermeladas Gourmet', match: (p) => p.categoria === 'mermeladas' },
+            { title: '🧄 Salsas y Conservas', match: (p) => p.categoria === 'conservas' },
+            { title: '🍲 Alimentos (Almuerzos, Cóctel y Otros)', match: (p) => p.categoria === 'alimentos' },
+            { title: '🍹 Bebidas', match: (p) => p.categoria === 'bebidas' },
+            { title: '🫒 Aceites', match: (p) => p.categoria === 'aceites' }
+        ];
 
         let renderedCount = 0;
         let htmlBuffer = '';
 
-        for (const [key, title] of Object.entries(categories)) {
+        for (const { title, match } of categories) {
             const categoryProducts = products.filter(p => {
-                const matchesCategory = p.categoria === key;
                 const isEnabled = p.disponibleWeb !== false && p.publicadoWeb !== false;
-                return matchesCategory && isEnabled;
+                return match(p) && isEnabled;
             });
             
             if (categoryProducts.length > 0) {
@@ -196,10 +289,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     const tagHtml = product.tag ? `<span class="product-tag">${product.tag}</span>` : '';
                     const pesoVal = getPeso(product);
                     const pesoHtml = pesoVal ? `<span class="product-weight" title="Peso / Contenido neto">⚖️ ${escapeHtml(pesoVal)}</span>` : '';
+                    const isTopPriority = renderedCount <= 4;
+                    const loadingAttr = isTopPriority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
                     htmlBuffer += `
                         <div class="product-card">
                             ${tagHtml}
-                            <img src="${product.imagen}" alt="${product.nombre}" class="product-img" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='logo.jpeg'">
+                            <img src="${product.imagen}" alt="${product.nombre}" class="product-img" ${loadingAttr} decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='logo.jpeg'">
                             <div class="product-info">
                                 <h4>${product.nombre}</h4>
                                 ${pesoHtml}
@@ -336,6 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const openCart = () => {
         if (!cartSidebar || !cartOverlay) return;
+        setupMinDispatchDate();
         cartSidebar.classList.add('active');
         cartOverlay.classList.add('active');
         document.body.style.overflow = 'hidden';
@@ -349,13 +445,14 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Funciones del Ticket de Pedido Confirmado (Stitch)
-    const showOrderTicket = ({ orderNum, total, items, wspUrl, dateFormatted }) => {
+    const showOrderTicket = ({ orderNum, total, items, wspUrl, dateFormatted, notice }) => {
         if (!ticketModal || !ticketOverlay) return;
         
         if (ticketOrderId) ticketOrderId.textContent = `#MTC-${orderNum}`;
         if (ticketOrderDate) ticketOrderDate.textContent = `Fecha: ${dateFormatted || 'Hoy'}`;
         if (ticketTotalVal) ticketTotalVal.textContent = formatPrice(total);
         if (ticketWspLink) ticketWspLink.href = wspUrl;
+        if (ticketDeliveryText && notice) ticketDeliveryText.textContent = notice;
         
         if (ticketItemsList) {
             ticketItemsList.innerHTML = items.map(item => `
@@ -386,10 +483,33 @@ document.addEventListener('DOMContentLoaded', () => {
     if (closeCartBtn) closeCartBtn.addEventListener('click', closeCart);
     if (cartOverlay) cartOverlay.addEventListener('click', closeCart);
 
+    // Menú hamburguesa móvil
+    const closeMobileMenu = () => {
+        if (!navLinks || !menuToggle) return;
+        navLinks.classList.remove('active');
+        menuToggle.classList.remove('active');
+        menuToggle.setAttribute('aria-expanded', 'false');
+    };
+
+    if (menuToggle) {
+        menuToggle.addEventListener('click', () => {
+            const isOpen = navLinks.classList.toggle('active');
+            menuToggle.classList.toggle('active', isOpen);
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+        });
+    }
+    if (navLinks) {
+        navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMobileMenu));
+    }
+
     // Checkout functions
     const validateForm = () => {
         if (cart.length === 0) {
             alert('El carrito está vacío. Agrega productos antes de enviar.');
+            return false;
+        }
+        if (!inputCommune || !inputCommune.value.trim()) {
+            alert('Por favor, selecciona tu comuna o zona de entrega.');
             return false;
         }
         if (!inputName.value.trim() || !inputLastname.value.trim() || !inputAddress.value.trim() || !inputDate.value.trim() || !inputPhone.value.trim()) {
@@ -403,6 +523,38 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     };
 
+    const formatDisplayDate = (isoValue) => {
+        const parts = (isoValue || '').split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoValue;
+    };
+
+    // Construye el registro del pedido (usado tanto en Firestore como en el ticket)
+    const buildOrderData = () => {
+        const zone = getDeliveryZone();
+        return {
+            cliente: {
+                nombre: `${inputName.value.trim()} ${inputLastname.value.trim()}`,
+                telefono: inputPhone.value.trim(),
+                comuna: zone ? zone.comuna : '',
+                direccion: inputAddress.value.trim()
+            },
+            fecha_deseada: inputDate.value.trim(),
+            productos: cart.map(item => ({
+                id: item.id,
+                nombre: item.nombre,
+                peso: getCartItemPeso(item),
+                precio: item.precio,
+                cantidad: item.quantity,
+                subtotal: (item.precio || 0) * item.quantity
+            })),
+            total: cart.reduce((acc, item) => acc + ((item.precio || 0) * item.quantity), 0),
+            aviso_despacho: zone ? zone.notice : '',
+            estado: "Pendiente",
+            origen: "Web",
+            fecha_creacion: serverTimestamp()
+        };
+    };
+
     const buildOrderText = () => {
         let text = `Hola Mi Tierra Colorada, quiero realizar el siguiente pedido:\n\n`;
         let total = 0;
@@ -413,95 +565,72 @@ document.addEventListener('DOMContentLoaded', () => {
             const itemPeso = getCartItemPeso(item);
             text += `- ${item.quantity}x ${item.nombre}${itemPeso ? ` [${itemPeso}]` : ''} (${formatPrice(itemTotal)})\n`;
         });
-        
-        const dateParts = inputDate.value.split('-');
-        const dateFormatted = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : inputDate.value;
+
+        const zone = getDeliveryZone();
+        const dateFormatted = formatDisplayDate(inputDate.value);
 
         text += `\n*Total:* ${formatPrice(total)}\n`;
         text += `*Nombre:* ${inputName.value.trim()} ${inputLastname.value.trim()}\n`;
         text += `*Teléfono:* ${inputPhone.value.trim()}\n`;
-        text += `*Dirección/Ciudad:* ${inputAddress.value.trim()}\n`;
+        text += `*Comuna / Zona:* ${zone ? zone.label : ''}\n`;
+        text += `*Dirección / Punto de encuentro:* ${inputAddress.value.trim()}\n`;
         text += `*Fecha solicitada:* ${dateFormatted}\n\n`;
-        text += `_🚚 Nota: Entregas gratis en Parral urbano. Despacho a otras ciudades se coordina previamente._`;
+        if (zone) text += `_${zone.notice}_`;
         
         return text;
     };
 
-    if (btnCheckoutWsp) {
-        btnCheckoutWsp.addEventListener('click', async () => {
+    if (cartForm) {
+        cartForm.addEventListener('submit', (e) => {
+            e.preventDefault();
             if (!validateForm()) return;
-            
-            const originalText = btnCheckoutWsp.textContent;
-            btnCheckoutWsp.textContent = 'Procesando...';
-            btnCheckoutWsp.disabled = true;
 
-            try {
-                // Guardar pedido en Firebase "pedidos_web"
-                const orderData = {
-                    cliente: {
-                        nombre: `${inputName.value.trim()} ${inputLastname.value.trim()}`,
-                        telefono: inputPhone.value.trim(),
-                        direccion: inputAddress.value.trim()
-                    },
-                    fecha_deseada: inputDate.value.trim(),
-                    productos: cart.map(item => ({
-                        id: item.id,
-                        nombre: item.nombre,
-                        peso: getCartItemPeso(item),
-                        precio: item.precio,
-                        cantidad: item.quantity,
-                        subtotal: (item.precio || 0) * item.quantity
-                    })),
-                    total: cart.reduce((acc, item) => acc + ((item.precio || 0) * item.quantity), 0),
-                    estado: "Pendiente",
-                    origen: "Web",
-                    fecha_creacion: serverTimestamp()
-                };
+            // 1) Construir mensaje y URL de WhatsApp de forma SÍNCRONA (mismo gesto del usuario)
+            const text = encodeURIComponent(buildOrderText());
+            const phone = '56978521748';
+            const wspUrl = `https://wa.me/${phone}?text=${text}`;
 
-                await addDoc(collection(db, "pedidos_web"), orderData);
-
-                // Generar link WhatsApp
-                const text = encodeURIComponent(buildOrderText());
-                const phone = '56978521748';
-                const wspUrl = `https://wa.me/${phone}?text=${text}`;
-                window.open(wspUrl, '_blank');
-                
-                // Guardar copia para mostrar en el ticket de confirmación
-                const itemsSnapshot = [...cart];
-                const totalSnapshot = orderData.total;
-                const dateParts = inputDate.value.split('-');
-                const dateFormatted = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : inputDate.value;
-                const orderNum = Math.floor(1000 + Math.random() * 9000);
-
-                // Desocupar el carro después de enviar
-                cart = [];
-                saveCart();
-                updateCartUI();
-                
-                // Limpiar el formulario y cerrar el modal
-                inputName.value = '';
-                inputLastname.value = '';
-                inputAddress.value = '';
-                inputPhone.value = '+56 ';
-                inputDate.value = '';
-                closeCart();
-
-                // Mostrar el Ticket de Pedido Confirmado (Stitch)
-                showOrderTicket({
-                    orderNum,
-                    total: totalSnapshot,
-                    items: itemsSnapshot,
-                    wspUrl,
-                    dateFormatted
-                });
-
-            } catch (error) {
-                console.error("Error al guardar el pedido:", error);
-                alert("Hubo un error al procesar tu pedido: " + error.message);
-            } finally {
-                btnCheckoutWsp.textContent = originalText;
-                btnCheckoutWsp.disabled = false;
+            // 2) Abrir WhatsApp INMEDIATAMENTE, antes de esperar a Firestore.
+            //    Fallback a navegación directa si el navegador bloquea la ventana emergente.
+            const wspWindow = window.open(wspUrl, '_blank');
+            if (!wspWindow || wspWindow.closed || typeof wspWindow.closed === 'undefined') {
+                window.location.href = wspUrl;
             }
+
+            // 3) Snapshot para el ticket de confirmación (antes de vaciar el carro)
+            const itemsSnapshot = [...cart];
+            const zone = getDeliveryZone();
+            const orderData = buildOrderData();
+            const totalSnapshot = orderData.total;
+            const dateFormatted = formatDisplayDate(inputDate.value);
+            const orderNum = Math.floor(1000 + Math.random() * 9000);
+
+            // 4) Guardar en Firestore en SEGUNDO PLANO. Nunca bloquea ni alerta:
+            //    el pedido ya salió por WhatsApp, así que un fallo aquí no debe detener al cliente.
+            addDoc(collection(db, "pedidos_web"), orderData).catch((err) => {
+                console.warn("No se pudo registrar el pedido en Firestore (el pedido ya se envió por WhatsApp):", err);
+            });
+
+            // 5) Desocupar el carro y limpiar el formulario
+            cart = [];
+            saveCart();
+            updateCartUI();
+
+            if (cartForm) cartForm.reset();
+            if (inputPhone) inputPhone.value = '+56 ';
+            setupMinDispatchDate();
+            updateDeliveryFeedback();
+            closeCart();
+
+            // 6) Mostrar el Ticket de Pedido Confirmado (Stitch)
+            showOrderTicket({
+                orderNum,
+                total: totalSnapshot,
+                items: itemsSnapshot,
+                wspUrl,
+                dateFormatted,
+                notice: zone ? zone.notice : ''
+            });
         });
     }
 

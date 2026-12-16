@@ -6,7 +6,7 @@
         "tag": "Masa Madre",
         "descripcion": "80% harina blanca y 20% integral. Fermentación lenta de 15h con masa madre viva.",
         "precio": 2500,
-        "imagen": "pan_real.jpg"
+        "imagen": "pan_1.jpg"
     },
     {
         "id": "prod-2",
@@ -15,7 +15,7 @@
         "tag": "Masa Madre",
         "descripcion": "Masa madre Dúo con mix premium de chía, linaza, maravilla y calabaza.",
         "precio": 3000,
-        "imagen": "DSC_0263.jpg"
+        "imagen": "pan_2.jpg"
     },
     {
         "id": "prod-3",
@@ -24,7 +24,7 @@
         "tag": "100% Integral",
         "descripcion": "100% harina integral de molienda fina y fermentación natural de masa madre.",
         "precio": 4000,
-        "imagen": "DSC_0284.jpg"
+        "imagen": "pan_3.jpg"
     },
     {
         "id": "prod-4",
@@ -33,7 +33,7 @@
         "tag": "100% Integral",
         "descripcion": "100% integral con abundante mix tostado de semillas seleccionadas.",
         "precio": 4500,
-        "imagen": "DSC_0287.jpg"
+        "imagen": "pan_4.jpg"
     },
     {
         "id": "prod-5",
