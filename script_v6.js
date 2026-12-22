@@ -272,6 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isPanDePascua = (p) => /pascua/i.test(p.nombre || '');
 
         const categories = [
+            { title: '🎁 Packs en Oferta', match: (p) => p.categoria === 'packs' },
             { title: '🎄 Panes de Pascua', match: (p) => isPanDePascua(p) },
             { title: '🥖 Panadería Artesanal', match: (p) => p.categoria === 'panaderia' && !isPanDePascua(p) },
             { title: '🍓 Mermeladas Gourmet', match: (p) => p.categoria === 'mermeladas' },
@@ -302,17 +303,33 @@ document.addEventListener('DOMContentLoaded', () => {
                     const tagHtml = product.tag ? `<span class="product-tag">${product.tag}</span>` : '';
                     const pesoVal = getPeso(product);
                     const pesoHtml = pesoVal ? `<span class="product-weight" title="Peso / Contenido neto">⚖️ ${escapeHtml(pesoVal)}</span>` : '';
+
+                    // Oferta: si el precio "normal" (antes) es mayor al vigente, se muestra tachado con el % de ahorro
+                    const currentPrice = Number(product.precio) || 0;
+                    const normalPrice = Number(product.precioNormal) || 0;
+                    const onOffer = normalPrice > currentPrice;
+                    const savingsPct = onOffer ? Math.round((normalPrice - currentPrice) / normalPrice * 100) : 0;
+                    const offerBadgeHtml = onOffer ? `<span class="offer-badge">−${savingsPct}%</span>` : '';
+                    const priceHtml = onOffer
+                        ? `<div class="product-price product-price-offer">
+                               <span class="price-now">${formatPrice(currentPrice)}</span>
+                               <span class="price-was">${formatPrice(normalPrice)}</span>
+                               <span class="price-save">Ahorras ${savingsPct}%</span>
+                           </div>`
+                        : `<div class="product-price">${formatPrice(currentPrice)}</div>`;
+
                     const isTopPriority = renderedCount <= 4;
                     const loadingAttr = isTopPriority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
                     htmlBuffer += `
                         <div class="product-card">
                             ${tagHtml}
+                            ${offerBadgeHtml}
                             <img src="${product.imagen}" alt="${product.nombre}" class="product-img" ${loadingAttr} decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='logo.jpeg'">
                             <div class="product-info">
                                 <h4>${product.nombre}</h4>
                                 ${pesoHtml}
                                 <p class="product-desc">${product.descripcion || ''}</p>
-                                <div class="product-price">${formatPrice(product.precio)}</div>
+                                ${priceHtml}
                                 <div class="add-to-cart-group">
                                     <input type="number" class="qty-input" id="qty-${product.id}" value="1" min="1" max="99" aria-label="Cantidad">
                                     <button type="button" class="btn btn-primary btn-add" data-id="${product.id}">Agregar</button>
