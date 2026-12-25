@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC5O541ngBda1qxuUfCYcNURB3AkLMAGbM",
@@ -13,5 +14,23 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
+
+// Sesión anónima de Firebase para crear pedidos en Firestore.
+// Se reutiliza mientras la página siga abierta.
+let anonymousAuthPromise = null;
+
+export function ensureAuth() {
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  if (!anonymousAuthPromise) {
+    anonymousAuthPromise = signInAnonymously(auth)
+      .then((credential) => credential.user)
+      .catch((error) => {
+        anonymousAuthPromise = null;
+        throw error;
+      });
+  }
+  return anonymousAuthPromise;
+}
 
 export { db };
