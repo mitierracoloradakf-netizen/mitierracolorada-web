@@ -279,7 +279,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const isPanDePascua = (p) => /pascua/i.test(p.nombre || '');
 
         const categories = [
-            { title: '🎄 Panes de Pascua', match: (p) => isPanDePascua(p) },
+            { title: '🎁 Packs', match: (p) => p.categoria === 'packs' },
+            { title: '🎄 Panes de Pascua', match: (p) => isPanDePascua(p) && p.categoria !== 'packs' },
             { title: '🥖 Panadería Artesanal', match: (p) => p.categoria === 'panaderia' && !isPanDePascua(p) },
             { title: '🍓 Mermeladas Gourmet', match: (p) => p.categoria === 'mermeladas' },
             { title: '🧄 Salsas y Conservas', match: (p) => p.categoria === 'conservas' },
