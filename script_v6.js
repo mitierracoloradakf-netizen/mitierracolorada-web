@@ -677,7 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (cartForm) {
-        cartForm.addEventListener('submit', (e) => {
+        cartForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!validateForm()) return;
 
@@ -696,12 +696,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 delivery_zone: leadZone ? leadZone.comuna : ''
             });
 
-            // 2) Abrir WhatsApp INMEDIATAMENTE, antes de esperar a Firestore.
-            //    Fallback a navegación directa si el navegador bloquea la ventana emergente.
-            const wspWindow = window.open(wspUrl, '_blank', 'noopener,noreferrer');
-            if (!wspWindow || wspWindow.closed || typeof wspWindow.closed === 'undefined') {
-                window.location.href = wspUrl;
-            }
+            // 2) Reservar una pestaña en blanco abriéndola en el mismo gesto del usuario.
+            //    Se navega a WhatsApp recién después de guardar el pedido, para que el navegador
+            //    no corte la escritura en Firestore al salir de la página.
+            const wspWindow = window.open('about:blank', '_blank');
+            const openWhatsApp = () => {
+                if (wspWindow && !wspWindow.closed) {
+                    try { wspWindow.opener = null; } catch (err) { /* sin acción */ }
+                    wspWindow.location.href = wspUrl;
+                } else {
+                    // Fallback si el navegador bloqueó la pestaña emergente
+                    window.location.href = wspUrl;
+                }
+            };
 
             // 3) Snapshot para el ticket de confirmación (antes de vaciar el carro)
             const itemsSnapshot = [...cart];
@@ -712,15 +719,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const bankTransfer = isBankTransfer();
             const orderNum = Math.floor(1000 + Math.random() * 9000);
 
-            // 4) Guardar en Firestore en SEGUNDO PLANO. Nunca bloquea ni alerta:
-            //    el pedido ya salió por WhatsApp, así que un fallo aquí no debe detener al cliente.
-            ensureAuth()
+            // 4) Guardar en Firestore antes de abrir WhatsApp, esperando como máximo 2,5 s.
+            //    Si Firestore tarda más, el pedido sale igual por WhatsApp y el guardado sigue en segundo plano.
+            const saveOrder = ensureAuth()
                 .then(() => addDoc(collection(db, "pedidos_web"), orderData))
                 .catch((err) => {
                     console.warn("No se pudo registrar el pedido en Firestore (el pedido ya se envió por WhatsApp):", err);
                 });
+            const saveTimeout = new Promise((resolve) => setTimeout(resolve, 2500));
+            await Promise.race([saveOrder, saveTimeout]);
 
-            // 5) Desocupar el carro y limpiar el formulario
+            // 5) Abrir WhatsApp con el mensaje del pedido
+            openWhatsApp();
+
+            // 6) Desocupar el carro y limpiar el formulario
             cart = [];
             saveCart();
             updateCartUI();
@@ -732,7 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updateDeliveryFeedback();
             closeCart();
 
-            // 6) Mostrar el Ticket de Pedido Confirmado (Stitch)
+            // 7) Mostrar el Ticket de Pedido Confirmado (Stitch)
             showOrderTicket({
                 orderNum,
                 total: totalSnapshot,
